@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Sales History - DailyNeeds Mart{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0">Sales History</h4>
+  <span class="badge bg-primary fs-6">Total: Rs. {{ "%.2f"|format(total_amount) }}</span>
+</div>
+
+<form class="row g-2 mb-3" method="get" action="{{ url_for('billing.sales_history') }}">
+  <div class="col-md-4">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search bill #, customer name, or phone..." />
+  </div>
+  <div class="col-md-3">
+    <input type="date" name="start_date" value="{{ start_date }}" class="form-control" />
+  </div>
+  <div class="col-md-3">
+    <input type="date" name="end_date" value="{{ end_date }}" class="form-control" />
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button type="submit" class="btn btn-dark w-100">Search</button>
+    <a href="{{ url_for('billing.sales_history') }}" class="btn btn-outline-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Bill #</th>
+          <th>Date &amp; Time</th>
+          <th>Customer</th>
+          <th>Payment</th>
+          <th>Cashier</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bills %}
+        <tr>
+          <td class="fw-semibold">{{ b.bill_number }}</td>
+          <td class="small text-muted">{{ b.date_time }}</td>
+          <td>{{ b.customer_name }}</td>
+          <td><span class="badge bg-light text-dark border">{{ b.payment_mode }}</span></td>
+          <td class="small">{{ b.cashier_name }}</td>
+          <td class="text-end fw-bold">Rs. {{ "%.2f"|format(b.total) }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('billing.bill_preview', bill_id=b.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+            <a href="{{ url_for('billing.bill_pdf', bill_id=b.id) }}" class="btn btn-sm btn-outline-dark">PDF</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No bills match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

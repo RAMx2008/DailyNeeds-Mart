@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Customers - DailyNeeds Mart{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">Add Customer</div>
+      <div class="card-body">
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Name *</label>
+            <input type="text" name="name" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Phone</label>
+            <input type="text" name="phone" class="form-control" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Address</label>
+            <textarea name="address" rows="2" class="form-control"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Add Customer</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">Customer Directory</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th>Address</th>
+              <th class="text-end">Bills</th>
+              <th class="text-end">Total Spent</th>
+              <th class="text-end">History</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in customers %}
+            <tr>
+              <td class="fw-semibold">{{ c.name }}</td>
+              <td>{{ c.phone or '-' }}</td>
+              <td class="small text-muted">{{ c.address or '-' }}</td>
+              <td class="text-end">{{ c.total_bills }}</td>
+              <td class="text-end fw-semibold">Rs. {{ "%.2f"|format(c.total_spent) }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('billing.sales_history', customer_id=c.id) }}" class="btn btn-sm btn-outline-primary">Bills</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

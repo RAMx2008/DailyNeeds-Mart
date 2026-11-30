@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}New Bill (POS) - DailyNeeds Mart{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <!-- Product Picker -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-upc-scan"></i></span>
+          <input
+            type="text"
+            id="pos-search"
+            class="form-control form-control-lg"
+            placeholder="Search product name or scan barcode"
+            autofocus
+          />
+        </div>
+      </div>
+      <div class="card-body" style="max-height: 70vh; overflow-y: auto;">
+        <div class="row g-2">
+          {% for p in products %}
+          <div class="col-sm-6 col-md-4">
+            <div
+              class="p-2 product-tile h-100 d-flex flex-column justify-content-between {% if p.quantity <= 0 %}disabled{% endif %}"
+              data-id="{{ p.id }}"
+              data-name="{{ p.name }}"
+              data-price="{{ p.selling_price }}"
+              data-stock="{{ p.quantity }}"
+              data-barcode="{{ p.barcode or '' }}"
+            >
+              <div>
+                <div class="fw-semibold small">{{ p.name }}</div>
+                <div class="text-muted" style="font-size: 0.75rem;">{{ p.barcode or 'No barcode' }}</div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="fw-bold text-brand">Rs. {{ "%.2f"|format(p.selling_price) }}</span>
+                <span class="badge {% if p.quantity <= 0 %}bg-danger{% elif p.quantity <= 5 %}bg-accent{% else %}bg-light text-dark border{% endif %}">
+                  Stock: {{ p.quantity }}
+                </span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart & Checkout -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-brand fw-bold d-flex justify-content-between" style="background-color: #1B5E20 !important; color: #FFFFFF !important;">
+        <span><i class="bi bi-receipt me-1 text-accent"></i>Current Bill</span>
+      </div>
+      <div class="card-body">
+        <div id="pos-error" class="alert alert-danger py-2 small d-none"></div>
+
+        <div class="table-responsive" style="max-height: 44vh; overflow-y: auto;">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Item</th>
+                <th>Qty</th>
+                <th class="text-end">Total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="cart-body"></tbody>
+          </table>
+        </div>
+
+        <hr />
+        <div class="d-flex justify-content-between mb-2">
+          <span>Subtotal</span>
+          <strong>Rs. <span id="summary-subtotal">0.00</span></strong>
+        </div>
+        <div class="row g-2 align-items-center mb-2">
+          <div class="col-6"><label class="small">Discount (Rs.)</label></div>
+          <div class="col-6">
+            <input type="number" id="discount-input" class="form-control form-control-sm text-end" value="0" min="0" step="0.01" />
+          </div>
+        </div>
+        <div class="row g-2 align-items-center mb-2">
+          <div class="col-6"><label class="small">GST / Tax (%)</label></div>
+          <div class="col-6">
+            <input type="number" id="tax-rate-input" class="form-control form-control-sm text-end" value="{{ default_tax_rate }}" min="0" step="0.5" />
+          </div>
+        </div>
+        <div class="d-flex justify-content-between mb-2 text-muted small">
+          <span>Tax Amount</span>
+          <span>Rs. <span id="summary-tax">0.00</span></span>
+        </div>
+        <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-2 mb-3">
+          <span>Grand Total</span>
+          <span class="text-brand">Rs. <span id="summary-total">0.00</span></span>
+        </div>
+
+        <button id="checkout-btn" class="btn btn-accent btn-lg w-100" disabled>
+          <i class="bi bi-receipt me-1"></i>Generate Bill
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Details Modal (shown after choosing products) -->
+<div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form id="customer-checkout-form" class="modal-content border-0 shadow">
+      <div class="modal-header bg-brand" style="background-color: #1B5E20; color: #FFFFFF;">
+        <h5 class="modal-title fw-bold">
+          <i class="bi bi-person-vcard me-2 text-accent"></i>Customer Details
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div id="modal-error" class="alert alert-danger py-2 small d-none"></div>
+        <div class="d-flex justify-content-between align-items-center bg-light rounded p-3 mb-3 border">
+          <span class="fw-semibold text-muted">Payable Amount</span>
+          <span class="fs-4 fw-bold text-brand">Rs. <span id="modal-total">0.00</span></span>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Customer Name</label>
+          <input
+            type="text"
+            id="customer-name"
+            class="form-control"
+            autocomplete="off"
+            placeholder="Walk-in Customer (letters only)"
+          />
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Phone Number</label>
+          <input
+            type="tel"
+            id="customer-phone"
+            class="form-control"
+            autocomplete="off"
+            maxlength="10"
+            inputmode="numeric"
+            pattern="\d{10}"
+            placeholder="10-digit phone number (optional)"
+          />
+          <div class="form-text">Enter exactly 10 digits if providing a phone number.</div>
+        </div>
+
+        <div class="mb-1">
+          <label class="form-label fw-semibold">Payment Mode</label>
+          <select id="payment-mode" class="form-select">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+            <option value="Credit">Credit</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Back</button>
+        <button type="submit" id="confirm-bill-btn" class="btn btn-accent px-4">
+          <i class="bi bi-check2-circle me-1"></i>Confirm &amp; Generate Bill
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/billing.js') }}"></script>
+{% endblock %}
+

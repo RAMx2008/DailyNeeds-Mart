@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Reports - DailyNeeds Mart{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h4 class="fw-bold mb-0">Sales &amp; Profit Reports</h4>
+  <form class="d-flex gap-2 align-items-center" method="get" action="{{ url_for('reports.index') }}">
+    <input type="month" name="month" value="{{ month }}" class="form-control form-control-sm" />
+    <button type="submit" class="btn btn-dark btn-sm">Apply</button>
+    <a href="{{ url_for('reports.export_csv', month=month) }}" class="btn btn-outline-success btn-sm text-nowrap">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV
+    </a>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="text-muted small">Gross Item Sales ({{ month }})</div>
+        <h4 class="fw-bold mb-0">Rs. {{ "%.2f"|format(profit_summary.gross_sales) }}</h4>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="text-muted small">Estimated Cost of Goods</div>
+        <h4 class="fw-bold mb-0">Rs. {{ "%.2f"|format(profit_summary.total_cost) }}</h4>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm border-start border-success border-4">
+      <div class="card-body">
+        <div class="text-muted small">Estimated Gross Profit</div>
+        <h4 class="fw-bold text-success mb-0">Rs. {{ "%.2f"|format(profit_summary.net_profit) }}</h4>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Daily Revenue ({{ month }})</div>
+      <div class="card-body">
+        <canvas id="reportChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Monthly Summary</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th>Month</th><th class="text-end">Bills</th><th class="text-end">Revenue</th></tr>
+          </thead>
+          <tbody>
+            {% for m in monthly_sales %}
+            <tr>
+              <td class="fw-semibold">{{ m.sale_month }}</td>
+              <td class="text-end">{{ m.bill_count }}</td>
+              <td class="text-end fw-semibold">Rs. {{ "%.2f"|format(m.revenue) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-3">No sales data.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">Top-Selling Products ({{ month }})</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th>Product</th><th class="text-end">Units Sold</th><th class="text-end">Revenue</th><th class="text-end">Profit</th></tr>
+          </thead>
+          <tbody>
+            {% for tp in top_products %}
+            <tr>
+              <td class="fw-semibold">{{ tp.product_name }}</td>
+              <td class="text-end">{{ tp.total_qty }}</td>
+              <td class="text-end">Rs. {{ "%.2f"|format(tp.total_revenue) }}</td>
+              <td class="text-end text-success fw-semibold">Rs. {{ "%.2f"|format(tp.est_profit) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No items sold in {{ month }}.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">Daily Breakdown ({{ month }})</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th>Date</th><th class="text-end">Bills</th><th class="text-end">Revenue</th></tr>
+          </thead>
+          <tbody>
+            {% for d in daily_sales %}
+            <tr>
+              <td>{{ d.sale_date }}</td>
+              <td class="text-end">{{ d.bill_count }}</td>
+              <td class="text-end fw-semibold">Rs. {{ "%.2f"|format(d.revenue) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-3">No daily sales in {{ month }}.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const rCtx = document.getElementById("reportChart");
+  if (rCtx) {
+    new Chart(rCtx, {
+      type: "line",
+      data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [{
+          label: "Revenue (Rs.)",
+          data: {{ chart_values | tojson }},
+          borderColor: "#1B5E20",
+          backgroundColor: "rgba(27, 94, 32, 0.14)",
+          pointBackgroundColor: "#F57C00",
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+</script>
+{% endblock %}
+

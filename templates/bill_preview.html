@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ bill.bill_number }} - DailyNeeds Mart{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print" style="max-width: 420px; margin: 0 auto;">
+  <a href="{{ url_for('billing.pos') }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-plus-circle me-1"></i>New Bill
+  </a>
+  <div class="d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-brand btn-sm">
+      <i class="bi bi-printer me-1"></i>Print Receipt
+    </button>
+    <a href="{{ url_for('billing.bill_pdf', bill_id=bill.id) }}" class="btn btn-accent btn-sm">
+      <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+    </a>
+  </div>
+</div>
+
+<div class="receipt-wrapper">
+  <div class="receipt-card">
+    <div class="text-center">
+      <div class="fw-bold fs-6">{{ config.SHOP_NAME }}</div>
+      <div>{{ config.SHOP_ADDRESS }}</div>
+      <div>Ph: {{ config.SHOP_PHONE }}</div>
+      <div>GSTIN: {{ config.SHOP_GSTIN }}</div>
+    </div>
+
+    <div class="receipt-divider"></div>
+
+    <div class="d-flex justify-content-between">
+      <span><strong>Bill:</strong> {{ bill.bill_number }}</span>
+    </div>
+    <div><strong>Date:</strong> {{ bill.date_time }}</div>
+    <div><strong>Cust:</strong> {{ bill.customer_name }}{% if bill.customer_phone %} ({{ bill.customer_phone }}){% endif %}</div>
+    <div class="d-flex justify-content-between">
+      <span><strong>Pay:</strong> {{ bill.payment_mode }}</span>
+      <span><strong>Cashier:</strong> {{ bill.cashier_name }}</span>
+    </div>
+
+    <table class="receipt-table mt-2">
+      <thead>
+        <tr>
+          <th class="text-start">ITEM</th>
+          <th class="text-end">QTY</th>
+          <th class="text-end">RATE</th>
+          <th class="text-end">AMT</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="pe-1">{{ item.product_name }}</td>
+          <td class="text-end px-1">{{ item.quantity }}</td>
+          <td class="text-end px-1">{{ "%.2f"|format(item.price) }}</td>
+          <td class="text-end">{{ "%.2f"|format(item.line_total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="receipt-divider"></div>
+
+    <div class="d-flex justify-content-between">
+      <span>Subtotal ({{ items|length }} items)</span>
+      <span>{{ "%.2f"|format(bill.subtotal) }}</span>
+    </div>
+    {% if bill.discount > 0 %}
+    <div class="d-flex justify-content-between">
+      <span>Discount</span>
+      <span>-{{ "%.2f"|format(bill.discount) }}</span>
+    </div>
+    {% endif %}
+    <div class="d-flex justify-content-between">
+      <span>GST ({{ "%.1f"|format(bill.tax_rate) }}%)</span>
+      <span>{{ "%.2f"|format(bill.tax) }}</span>
+    </div>
+
+    <div class="receipt-divider"></div>
+
+    <div class="d-flex justify-content-between fw-bold fs-6">
+      <span>TOTAL</span>
+      <span>Rs. {{ "%.2f"|format(bill.total) }}</span>
+    </div>
+
+    <div class="receipt-divider"></div>
+
+    <div class="text-center mt-2">
+      <div class="fw-bold">*** THANK YOU! VISIT AGAIN ***</div>
+      <div style="font-size: 11px;">Goods once sold will not be taken back.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if request.args.get('completed') == '1' %}
+<script>
+  // Lock browser Back button after payment so Chrome Back cannot return to the old bill/cart
+  if (window.history && window.history.pushState) {
+    window.history.pushState(null, "", window.location.href);
+    window.addEventListener("popstate", () => {
+      window.history.pushState(null, "", window.location.href);
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}

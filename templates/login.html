@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Login - DailyNeeds Mart{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 82vh;">
+  <div class="col-md-5 col-lg-4">
+    <div class="card shadow border-0 rounded-4">
+      <div class="card-body p-4 p-md-5">
+        <div class="text-center mb-4">
+          <i class="bi bi-shop fs-1 text-accent"></i>
+          <h3 class="fw-bold mt-2 text-brand">DailyNeeds Mart</h3>
+          <p class="text-muted small">Inventory &amp; Billing System</p>
+        </div>
+        <form method="post" action="{{ url_for('auth.login') }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            <input type="text" name="username" class="form-control form-control-lg" required autofocus />
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" name="password" class="form-control form-control-lg" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg w-100">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+          </button>
+        </form>
+        <hr class="my-4" />
+        <div class="small text-muted">
+          <strong>Demo Credentials:</strong><br />
+          Owner (Admin): <code>admin</code> / <code>admin123</code><br />
+          Cashier: <code>cashier</code> / <code>cashier123</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
